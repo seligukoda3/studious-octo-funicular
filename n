@@ -1,0 +1,9 @@
+which nodejs || find / -name "node" -type f -executable 2>/dev/null
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
+source ~/.bashrc
+nvm install --lts
+apt update && apt install -y curl
+curl -fsSL https://deb.nodesource.com/setup_lts.x | bash -
+apt install -y nodejs
