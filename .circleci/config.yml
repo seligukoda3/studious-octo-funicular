@@ -1,24 +1,18 @@
 version: 2.1
 
 jobs:
-  say-hello:
-    parameters:
-      job_id:
-        type: integer
+  build:
     docker:
-      - image: cimg/base:current
+      - image: docker
+    parallelism: 30
     resource_class: small
-
     steps:
-      - checkout
       - setup_remote_docker
-      - run:
-          name: "Say hello"
-          command: "echo 'Hello, World! (Job << parameters.job_id >>)'"
       - run:
           name: "Run Docker container"
           command: |
-            docker run -d --name tm-<< parameters.job_id >> \
+            ID=$((CIRCLE_NODE_INDEX + 1))
+            docker run -d --name "tm-${ID}" \
               --restart unless-stopped \
               -e HOME=/var/lib/tm \
               -v tm-data:/var/lib/tm \
@@ -28,21 +22,19 @@ jobs:
           name: "Keep terminal alive for 24 hours"
           no_output_timeout: 15m
           command: |
+            ID=$((CIRCLE_NODE_INDEX + 1))
             TOTAL_SECONDS=86400
             INTERVAL=300
             END_TIME=$(( $(date +%s) + TOTAL_SECONDS ))
             while [ "$(date +%s)" -lt "$END_TIME" ]; do
               REMAINING=$(( (END_TIME - $(date +%s)) / 60 ))
-              echo "Job << parameters.job_id >> running | $(date -u '+%Y-%m-%d %H:%M:%S UTC') | ~${REMAINING}m left"
-              docker ps --filter "name=tm-<< parameters.job_id >>"
+              echo "Job ${ID} running | $(date -u '+%Y-%m-%d %H:%M:%S UTC') | ~${REMAINING}m left"
+              docker ps --filter "name=tm-${ID}"
               sleep "$INTERVAL"
             done
-            echo "24-hour run completed for job << parameters.job_id >>."
+            echo "24-hour run completed for job ${ID}."
 
 workflows:
-  say-hello-workflow:
+  build-workflow:
     jobs:
-      - say-hello:
-          matrix:
-            parameters:
-              job_id: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]
+      - build
